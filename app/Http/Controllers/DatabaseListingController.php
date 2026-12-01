@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Http;
 use App\Services\GoogleService;
 use Carbon\Carbon;
 use App\Models\WeightVSCourier;
+use App\Mail\ListingLimitExceeded;
+use Illuminate\Support\Facades\Mail;
 use Auth;
 use DB;
 
@@ -111,6 +113,8 @@ class DatabaseListingController extends Controller
      */
     public function store(BlogRequest $request)
     {
+        $this->checkListingCreationLimit();
+
         try {
             $listing = $this->listingExist($request->title, $request->description);
 
@@ -344,6 +348,8 @@ class DatabaseListingController extends Controller
      */
     public function update(BlogRequest $request, string $id)
     {
+        $this->checkListingCreationLimit();
+
         $listing = $this->listingExist($request->title, $request->description);
 
         if ($listing) {
@@ -1245,5 +1251,30 @@ class DatabaseListingController extends Controller
         ]);
 
         return $pdf->download('publishers.pdf');
+    }
+
+    public function checkListingCreationLimit()
+    {
+        $limitListingMin = env('TIME_LIMIT') * env('LISTING_LIMIT');
+
+        $countListing = Listing::where('created_by', auth()->id())
+            ->where('created_at', '>=', now()->subMinutes($limitListingMin))
+            ->count();
+
+        if ($countListing < env('LISTING_LIMIT')) {
+            $user = auth()->user();
+
+            Mail::to(env('ADMIN_MAIL'))
+                ->send(new ListingLimitExceeded($user, $countListing));
+
+            $user = auth()->user();
+            $user->status = 2;
+            $user->save();
+
+            Auth::logout();
+
+            return redirect()->route('login')
+                ->with('error', 'You have exceeded the listing creation limit. Please try again later.');
+        }
     }
 }

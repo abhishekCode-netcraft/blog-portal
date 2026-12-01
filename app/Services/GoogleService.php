@@ -119,17 +119,19 @@ class GoogleService
             ];
 
             if (request()->filled('updated_before')) {
-                // Get the current date
                 $currentDate = Carbon::now();
 
                 if (
                     (auth()->user()->can('Review Inventory -> 1Y') && request()->query('updated_before') == 1)
+                    || (auth()->user()->can('Review Inventory -> 1.5Y') && request()->query('updated_before') == 1.5)
                     || (auth()->user()->can('Review Inventory -> 2Y') && request()->query('updated_before') == 2)
+                    || (auth()->user()->can('Review Inventory -> 2.5Y') && request()->query('updated_before') == 2.5)
                     || (auth()->user()->can('Review Inventory -> 3Y') && request()->query('updated_before') == "3Y")
                 ) {
                     $updateBefore = request()->query('updated_before');
                     if (request()->query('updated_before') == "3Y") $updateBefore = 3;
-                    $agoDate = $currentDate->subYear($updateBefore);
+                    $agoDate = $currentDate->copy()->subMonths($updateBefore * 12);
+                    // $agoDate = $currentDate->subYear($updateBefore);
                 } else {
                     // Subtract three months from the current date
                     $agoDate = $currentDate->subMonths(request()->query('updated_before'));
@@ -331,7 +333,7 @@ class GoogleService
             if (request()->isDraft) $isDraft = ['isDraft' => request()->isDraft];
 
             if ($draft == 4) $isDraft = ['isDraft' => 1];
-            
+
             $created = $blogger->posts->insert($credential->blog_id, $post, $isDraft);
 
             if (isset($data['id']) || isset($data['database'])) {

@@ -270,7 +270,11 @@
             $("#pagingform").submit();
         });
 
-        $("#basic-datatable_wrapper .col-sm-12:first").html('<div class="d-flex" id="time_period">@can("Review Inventory -> 6M")<label class="m-1"><input type="radio" id="six" @if(request()->updated_before == 6) checked=checked @endif name="ago"/>6 Months <span id="count-six">(0)</span></label>@endcan @can("Review Inventory -> 1Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 1) checked=checked @endif id="one" name="ago" />1 Year <span id="count-one">(0)</span></label>@endcan @can("Review Inventory -> 2Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 2) checked=checked @endif id="two" name="ago" />2 Year <span id="count-two">(0)</span></label>@endcan @can("Review Inventory -> 3Y")<label class="m-1"><input type="radio" @if(request()->updated_before == "3Y") checked=checked @endif id="three" name="ago" />3 Year <span id="count-three">(0)</span></label>@endcan</div>');
+        $("#basic-datatable_wrapper .col-sm-12:nth-child(2)").removeClass("col-md-6");
+        $("#basic-datatable_wrapper .col-sm-12:nth-child(2)").addClass("col-md-4");
+        $("#basic-datatable_wrapper .col-sm-12:nth-child(1)").addClass("col-md-8");
+
+        $("#basic-datatable_wrapper .col-sm-12:first").html('<div class="d-flex" id="time_period">@can("Review Inventory -> 6M")<label class="m-1"><input type="radio" id="six" @if(request()->updated_before == 6) checked=checked @endif name="ago"/>6 Months <span id="count-six">(0)</span></label>@endcan @can("Review Inventory -> 1Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 1) checked=checked @endif id="one" name="ago" />1 Year <span id="count-one">(0)</span></label>@endcan @can("Review Inventory -> 1.5Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 1.5) checked=checked @endif id="one-half" name="ago" />1.5 Year <span id="count-one-half">(0)</span></label>@endcan @can("Review Inventory -> 2Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 2) checked=checked @endif id="two" name="ago" />2 Year <span id="count-two">(0)</span></label>@endcan @can("Review Inventory -> 2.5Y")<label class="m-1"><input type="radio" @if(request()->updated_before == 2.5) checked=checked @endif id="two-half" name="ago" />2.5 Year <span id="count-two-half">(0)</span></label>@endcan  @can("Review Inventory -> 3Y")<label class="m-1"><input type="radio" @if(request()->updated_before == "3Y") checked=checked @endif id="three" name="ago" />3 Year <span id="count-three">(0)</span></label>@endcan</div>');
 
         $('#basic-datatable_wrapper').on('click', '#six', function() {
             let url = new URL(window.location.href);
@@ -290,11 +294,29 @@
             window.location.href = url.origin + url.pathname + "?" + allParams;
         });
 
+        $('#basic-datatable_wrapper').on('click', '#one-half', function() {
+            let url = new URL(window.location.href);
+            let params = new URLSearchParams(url.search);
+            params.delete('updated_before');
+            let allParams = params.toString() + '&updated_before=1.5';
+
+            window.location.href = url.origin + url.pathname + "?" + allParams;
+        });
+
         $('#basic-datatable_wrapper').on('click', '#two', function() {
             let url = new URL(window.location.href);
             let params = new URLSearchParams(url.search);
             params.delete('updated_before');
             let allParams = params.toString() + '&updated_before=2';
+
+            window.location.href = url.origin + url.pathname + "?" + allParams;
+        });
+
+        $('#basic-datatable_wrapper').on('click', '#two-half', function() {
+            let url = new URL(window.location.href);
+            let params = new URLSearchParams(url.search);
+            params.delete('updated_before');
+            let allParams = params.toString() + '&updated_before=2.5';
 
             window.location.href = url.origin + url.pathname + "?" + allParams;
         });
@@ -325,6 +347,24 @@
                 },
                 success: function(result) {
                     $("#count-two").html("(" + result + ")");
+                    getTwoYearHalfOldInventory();
+                },
+            });
+        }
+
+        function getTwoYearHalfOldInventory() {
+            $.ajax({
+                type: "GET",
+                url: "{{ route('get.posts.count') }}",
+                data: {
+                    category: "{{request()->category}}",
+                    updated_before: 2.5
+                },
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(result) {
+                    $("#count-two-half").html("(" + result + ")");
 
                     get3YearOldInventory();
                 },
@@ -346,6 +386,28 @@
                 },
                 success: function(result) {
                     $("#count-one").html("(" + result + ")");
+
+                    getOneYearHalfOldInventory();
+                    // localStorage.setItem('one-year-old', result);
+                },
+            });
+        }
+
+        function getOneYearHalfOldInventory() {
+            // localStorage.setItem('one-year-old', 0);
+
+            $.ajax({
+                type: "GET",
+                url: "{{ route('get.posts.count') }}",
+                data: {
+                    category: "{{request()->category}}",
+                    updated_before: 1.5
+                },
+                headers: {
+                    'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(result) {
+                    $("#count-one-half").html("(" + result + ")");
 
                     getTwoYearOldInventory();
                     // localStorage.setItem('one-year-old', result);

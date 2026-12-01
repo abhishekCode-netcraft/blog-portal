@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
-use App\Models\User;
 use App\Models\UserSession;
 use App\Services\GoogleService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use App\Models\UserListingInfo;
 use Illuminate\Support\Facades\Crypt;
+use App\Models\User;
 
 class DashboardController extends Controller
 {
@@ -54,11 +54,6 @@ class DashboardController extends Controller
             }
         }
 
-        if (request()->user_id) {
-            $userSessionsCount->where('user_id', $selectedUserId);
-        } else {
-            $userSessionsCount->where("user_id", auth()->user()->id);
-        }
 
         $userSessionsCount = $userSessionsCount->get();
 
@@ -101,8 +96,6 @@ class DashboardController extends Controller
             }
         }
 
-        $users = User::where('status', 1)->get();
-
         return view('dashboard.index', compact('userSessionsCount', 'approved', 'rejected', 'pending', 'users', 'selectedUserId'));
     }
 
@@ -126,12 +119,15 @@ class DashboardController extends Controller
 
             if (
                 request()->query('updated_before') == 1
+                || request()->query('updated_before') == 1.5
                 || request()->query('updated_before') == 2
+                || request()->query('updated_before') == 2.5
                 || request()->query('updated_before') == "3Y"
             ) {
                 $updateBefore = request()->query('updated_before');
                 if (request()->query('updated_before') == "3Y") $updateBefore = 3;
-                $agoDate = $currentDate->subYear($updateBefore);
+                // $agoDate = $currentDate->subYear($updateBefore);
+                $agoDate = $currentDate->copy()->subMonths($updateBefore * 12);
             } else {
                 // Subtract three months from the current date
                 $agoDate = $currentDate->subMonths(request()->query('updated_before'));
